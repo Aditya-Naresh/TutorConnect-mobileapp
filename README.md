@@ -8,11 +8,15 @@ Built with Expo (SDK 58), React Native 0.88, TypeScript and expo-router.
 
 GitHub Actions builds both apps on every push to `main`. To run a build by hand, go to **Actions → Build apps → Run workflow**.
 
-When a build finishes, it appears under **Releases** as `TutorConnect build N`. Each release includes:
+When a build finishes, it appears under **Releases** as `TutorConnect build N`, and the newest one is marked **Latest**. The Android APK always has the same file name, so this link downloads the newest build and is the one the website uses:
+
+<https://github.com/Aditya-Naresh/TutorConnect-mobileapp/releases/latest/download/TutorConnect.apk>
+
+Each release includes:
 
 | File | Platform | How to install |
 | --- | --- | --- |
-| `TutorConnect-N.apk` | Android | Open the release page on the phone, download the APK and tap it. Android will ask you to allow installs from your browser the first time. |
+| `TutorConnect.apk` | Android | Open the release page on the phone, download the APK and tap it. Android will ask you to allow installs from your browser the first time. |
 | `TutorConnect-N-unsigned.ipa` | iOS | See below. |
 
 The same files are also attached to each workflow run as artifacts.
