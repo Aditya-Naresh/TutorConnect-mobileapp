@@ -72,6 +72,7 @@ jobs:
     name: iOS IPA (unsigned)
     needs: check
     runs-on: macos-15
+    if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -93,7 +94,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 50
+            build | tail -n 300
       - name: Package IPA
         # An .ipa is a zip with the .app inside Payload/. It is unsigned: sign and
         # install it from a computer with Sideloadly or AltStore (see README).
@@ -109,6 +110,7 @@ jobs:
   release:
     name: Publish release
     needs: [android, ios]
+    if: always() && needs.android.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
