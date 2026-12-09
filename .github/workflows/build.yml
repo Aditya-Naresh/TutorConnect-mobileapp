@@ -61,12 +61,14 @@ jobs:
         # The generated project signs release builds with the debug keystore,
         # which is fine for installing test builds directly on a phone.
         run: ./gradlew assembleRelease --no-daemon
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk TutorConnect-${{ github.run_number }}.apk
+      - name: Name the APK
+        # A fixed file name keeps the "latest release" download link stable:
+        # https://github.com/Aditya-Naresh/TutorConnect-mobileapp/releases/latest/download/TutorConnect.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk TutorConnect.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: TutorConnect-${{ github.run_number }}.apk
+          path: TutorConnect.apk
 
   ios:
     name: iOS IPA (unsigned)
@@ -121,11 +123,13 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: TutorConnect build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          prerelease: true
+          # Not a pre-release, so the "latest release" URL always points at the newest build.
+          prerelease: false
+          make_latest: true
           body: |
             Test build from `${{ github.sha }}`, pointing at `${{ env.EXPO_PUBLIC_SERVER_URL }}`.
 
-            - **Android:** download the `.apk` on your phone and open it (allow "Install unknown apps" for your browser when asked).
+            - **Android:** download `TutorConnect.apk` on your phone and open it (allow "Install unknown apps" for your browser when asked).
             - **iOS:** the `.ipa` is unsigned. Install it from a computer with Sideloadly or AltStore using your Apple ID (see the README).
           files: |
             *.apk
