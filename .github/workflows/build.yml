@@ -1,0 +1,130 @@
+name: Build apps
+
+# Builds an installable Android APK and an iOS IPA on every push to main
+# (or on demand), and publishes both on a GitHub Release for download.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Baked into the app at build time. Override with repository variables
+  # (Settings > Secrets and variables > Actions > Variables).
+  EXPO_PUBLIC_SERVER_URL: ${{ vars.EXPO_PUBLIC_SERVER_URL || 'https://tutorconnect-backend-p8dk.onrender.com' }}
+  EXPO_PUBLIC_ICE_SERVERS: ${{ vars.EXPO_PUBLIC_ICE_SERVERS }}
+  EXPO_PUBLIC_DEMO_OPEN_ROOMS: ${{ vars.EXPO_PUBLIC_DEMO_OPEN_ROOMS || 'true' }}
+  NODE_VERSION: '22'
+
+jobs:
+  check:
+    name: Typecheck and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+
+  android:
+    name: Android APK
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build release APK
+        working-directory: android
+        # The generated project signs release builds with the debug keystore,
+        # which is fine for installing test builds directly on a phone.
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk TutorConnect-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: TutorConnect-${{ github.run_number }}.apk
+
+  ios:
+    name: iOS IPA (unsigned)
+    needs: check
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate the native iOS project
+        run: npx expo prebuild --platform ios --clean
+      - name: Build (without code signing)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace TutorConnect.xcworkspace \
+            -scheme TutorConnect \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 50
+      - name: Package IPA
+        # An .ipa is a zip with the .app inside Payload/. It is unsigned: sign and
+        # install it from a computer with Sideloadly or AltStore (see README).
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/TutorConnect.app Payload/
+          zip -qr TutorConnect-${{ github.run_number }}-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: TutorConnect-${{ github.run_number }}-unsigned.ipa
+
+  release:
+    name: Publish release
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: TutorConnect build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Test build from `${{ github.sha }}`, pointing at `${{ env.EXPO_PUBLIC_SERVER_URL }}`.
+
+            - **Android:** download the `.apk` on your phone and open it (allow "Install unknown apps" for your browser when asked).
+            - **iOS:** the `.ipa` is unsigned. Install it from a computer with Sideloadly or AltStore using your Apple ID (see the README).
+          files: |
+            *.apk
+            *.ipa

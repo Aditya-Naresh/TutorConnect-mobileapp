@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "TutorConnect",
+    "slug": "tutorconnect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "tutorconnect",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.tutorconnect.mobile",
+      "supportsTablet": true,
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio", "voip"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.tutorconnect.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#257de0",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.INTERNET"
+      ],
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#257de0",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "TutorConnect uses your camera for live video sessions with your tutor or student.",
+          "microphonePermission": "TutorConnect uses your microphone for live sessions."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TutorConnect lets you choose a profile photo or a photo of your exam paper.",
+          "cameraPermission": "TutorConnect uses your camera for live video sessions and to photograph exam papers."
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
